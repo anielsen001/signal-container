@@ -1,8 +1,9 @@
-This containerizes signal desktop for linux.
+Signal Desktop in a rootless podman container.
 
-You will have to link your phone every time.
+    ./run.sh            # builds on first run, then launches
+    ./run.sh --build    # force rebuild (to pick up Signal updates)
 
-see https://signal.org/download/linux/
-
-Issues with alsa sound: 
-https://community.frame.work/t/need-help-running-signal-desktop-in-distrobox/63726
+State persists in `~/.local/share/signal-container` (bind-mounted to
+`~/.config/Signal`). Link your phone once; it stays linked. Don't delete that
+directory, and keep the container hostname stable. Open Signal on your phone
+at least every few weeks or the linked device gets dropped.

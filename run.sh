@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Build (if needed) and run Signal Desktop in podman.
+# All state lives in ~/.local/share/signal-container (config, DB, keys).
+set -euo pipefail
+cd "$(dirname "$0")"
+
+IMAGE=signal:latest
+DATA="${SIGNAL_DATA:-$HOME/.local/share/signal-container}"
+RUNDIR="/run/user/$(id -u)"
+
+[[ "${1:-}" == "--build" ]] || podman image exists "$IMAGE" || set -- --build
+[[ "${1:-}" == "--build" ]] && podman build --no-cache -t "$IMAGE" -f Containerfile .
+
+mkdir -p "$DATA"
+
+args=(--rm --name signal --userns=keep-id --user "$(id -u):$(id -g)"
+  --hostname signal-desktop   # stable hostname => stable linked-device identity
+  -v "$DATA:/home/ubuntu/.config/Signal:Z"
+  -e HOME=/home/ubuntu -e XDG_RUNTIME_DIR=/tmp/xdg
+  --device /dev/dri
+  --security-opt label=disable
+  --network host
+  -e DISPLAY -e WAYLAND_DISPLAY
+  -v /tmp/.X11-unix:/tmp/.X11-unix
+  -v "$RUNDIR/${WAYLAND_DISPLAY:-wayland-0}:/tmp/xdg/${WAYLAND_DISPLAY:-wayland-0}"
+  -e PULSE_SERVER=unix:/tmp/xdg/pulse/native
+  -v "$RUNDIR/pulse/native:/tmp/xdg/pulse/native")
+
+[[ -n "${XAUTHORITY:-}" && -f "$XAUTHORITY" ]] && args+=(-v "$XAUTHORITY:$XAUTHORITY:ro" -e XAUTHORITY)
+
+exec podman run "${args[@]}" "$IMAGE"
