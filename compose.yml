@@ -17,6 +17,7 @@ services:
       PULSE_SERVER: unix:/tmp/xdg/pulse/native
     volumes:
       - ${HOME}/.local/share/signal-container:/home/ubuntu/.config/Signal:Z
+      - ${HOME}/Signal-Share:/home/ubuntu/Downloads:Z
       - /tmp/.X11-unix:/tmp/.X11-unix
       - /run/user/1000/wayland-0:/tmp/xdg/wayland-0
       - /run/user/1000/pulse/native:/tmp/xdg/pulse/native
