@@ -30,4 +30,13 @@ args=(--rm --name signal --userns=keep-id --user "$(id -u):$(id -g)"
 
 [[ -n "${XAUTHORITY:-}" && -f "$XAUTHORITY" ]] && args+=(-v "$XAUTHORITY:$XAUTHORITY:ro" -e XAUTHORITY)
 
+# Clear a leftover container (e.g. from a failed start, which --rm doesn't
+# clean up), but refuse to clobber one that's actually running.
+if podman container exists signal; then
+  if [[ "$(podman inspect -f '{{.State.Running}}' signal)" == true ]]; then
+    echo "Signal is already running (container 'signal')." >&2; exit 1
+  fi
+  podman rm signal >/dev/null
+fi
+
 exec podman run "${args[@]}" "$IMAGE"
